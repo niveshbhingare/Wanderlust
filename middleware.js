@@ -6,7 +6,11 @@ const { listingSchema, reviewSchema } = require("./schema.js");
 
 module.exports.isLoggedin = (req, res, next) => {
     if(!req.isAuthenticated()){
+        if(req.method === "GET"){
         req.session.redirectUrl = req.originalUrl;
+        } else if(req.params.id) {
+            req.session.redirectUrl = `/listings/${req.params.id}`;
+        }
         req.flash("error", "You must be login first!");
         return res.redirect("/login");
     }
@@ -55,7 +59,7 @@ module.exports.validateReview = (req, res, next) => {
 module.exports.isReviewAuthor = async (req, res, next) => {
     let { id, reviewId } = req.params;
         let review = await Review.findById(reviewId);
-        if(!review.author.equals(req.locals.currUser._id)){
+        if(!review.author.equals(res.locals.currUser._id)){
             req.flash("error", "You do not have permission to delete this review!");
             return res.redirect(`/listings/${id}`);
         }

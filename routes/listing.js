@@ -5,68 +5,28 @@ const ExpressError = require("../utils/ExpressError.js");
 const { listingSchema } = require("../schema.js");
 const Listing = require("../models/listing.js");
 const { isLoggedin, isOwner, validateListing } = require("../middleware.js");
+const listingController = require("../controllers/listings.js");
 
 
 // Index Route
-router.get("/", async (req, res) => {
-    const allListings = await Listing.find({});
-    res.render("listings/index", {allListings});
-});
+router.get("/", wrapAsync(listingController.index));
 
 //New Route
-router.get("/new", isLoggedin, (req, res) => {
-    res.render("listings/new");
-});
+router.get("/new", isLoggedin, listingController.renderNewForm);
 
 //Show Route
-router.get("/:id", wrapAsync(async (req, res) => {
-    let {id} = req.params;
-    const listing = await Listing.findById(id).populate({path: "reviews", populate: {path: "author"}}).populate("owner");
-    if(!listing){
-        req.flash("error", "Listing you requested for does not exist!");
-        return res.redirect("/listings");
-    }
-    res.render("listings/show", {listing});
-}));
+router.get("/:id", wrapAsync(listingController.showListings));
 
 //Create Route
-router.post("/", isLoggedin, validateListing, wrapAsync(async (req, res, next) =>{
-    
-    const newListing = new Listing(req.body.listing);
-    newListing.owner = req.user._id; // Set the owner to the current user
-    await newListing.save();
-    req.flash("success", "New listing created!");
-    res.redirect("/listings");
-   })
-);
+router.post("/", isLoggedin, validateListing, wrapAsync(listingController.createListing));
 
 //Edit Route
-router.get("/:id/edit", isLoggedin, isOwner, wrapAsync(async (req, res) => {
-    let {id} = req.params;
-    const listing = await Listing.findById(id);
-    if(!listing){
-        req.flash("error", "Listing you requested for does not exist!");
-        return res.redirect("/listings");
-    }
-    res.render("listings/edit", {listing});
-}));
+router.get("/:id/edit", isLoggedin, isOwner, wrapAsync(listingController.renderEditForm));
 
 //Update Route
-router.put("/:id", isLoggedin, isOwner, validateListing, wrapAsync(async (req, res) => {
-    let { id } = req.params;
-    await Listing.findByIdAndUpdate(id, {...req.body.listing});
-    req.flash("success", "Listing Updated!");
-    res.redirect(`/listings/${id}`);
-}));
+router.put("/:id", isLoggedin, isOwner, validateListing, wrapAsync(listingController.updateListing));
 
 //Delete Route
-router.delete("/:id", isLoggedin, isOwner, wrapAsync(async (req, res) => {
-    let {id} = req.params;
-    let deletedListing = await Listing.findByIdAndDelete(id);
-    console.log(deletedListing);
-    req.flash("success", "Listing Deleted!");
-    res.redirect("/listings");
-})
-);
+router.delete("/:id", isLoggedin, isOwner, wrapAsync(listingController.destroyListing));
 
 module.exports = router;

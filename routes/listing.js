@@ -6,6 +6,9 @@ const { listingSchema } = require("../schema.js");
 const Listing = require("../models/listing.js");
 const { isLoggedin, isOwner, validateListing } = require("../middleware.js");
 const listingController = require("../controllers/listings.js");
+const multer  = require('multer')
+const { storage } = require("../cloudConfig.js");
+const upload = multer({ storage });
 
 
 // Index Route
@@ -18,13 +21,13 @@ router.get("/new", isLoggedin, listingController.renderNewForm);
 router.get("/:id", wrapAsync(listingController.showListings));
 
 //Create Route
-router.post("/", isLoggedin, validateListing, wrapAsync(listingController.createListing));
+router.post("/", isLoggedin, validateListing, upload.single("listing[image]"), wrapAsync(listingController.createListing));
 
 //Edit Route
 router.get("/:id/edit", isLoggedin, isOwner, wrapAsync(listingController.renderEditForm));
 
 //Update Route
-router.put("/:id", isLoggedin, isOwner, validateListing, wrapAsync(listingController.updateListing));
+router.put("/:id", isLoggedin, isOwner, validateListing, upload.single("listing[image]"), wrapAsync(listingController.updateListing));
 
 //Delete Route
 router.delete("/:id", isLoggedin, isOwner, wrapAsync(listingController.destroyListing));
